@@ -72,6 +72,7 @@ type Action =
   | { type: "VIDEO_PLAYED"; currentTime: number }
   | { type: "VIDEO_PAUSED"; currentTime: number }
   | { type: "VIDEO_SEEKED"; currentTime: number }
+  | { type: "VIDEO_CLEARED" }
   | {
       type: "VIDEO_STATE";
       url: string;
@@ -133,6 +134,15 @@ function reducer(state: RoomState, action: Action): RoomState {
       return { ...state, isPlaying: false, currentTime: action.currentTime };
     case "VIDEO_SEEKED":
       return { ...state, currentTime: action.currentTime };
+    case "VIDEO_CLEARED":
+      return {
+        ...state,
+        videoUrl: null,
+        videoType: null,
+        isPlaying: false,
+        currentTime: 0,
+        currentQueueIndex: -1,
+      };
     case "VIDEO_STATE":
       return {
         ...state,
@@ -285,6 +295,9 @@ export const useRoomSocket = (roomId: string, name: string) => {
     socket.on("video:state", ({ url, videoType, isPlaying, currentTime }) => {
       dispatch({ type: "VIDEO_STATE", url, videoType, isPlaying, currentTime });
     });
+    socket.on("video:cleared", () => {
+      dispatch({ type: "VIDEO_CLEARED" });
+    });
 
     // chat:history is now { messages, hasMore } shape
     socket.on("chat:history", ({ messages, hasMore }: { messages: Message[]; hasMore: boolean }) => {
@@ -329,7 +342,7 @@ export const useRoomSocket = (roomId: string, name: string) => {
       dispatch({ type: "QUEUE_INDEX_CHANGED", index, url, videoType });
     });
     socket.on("queue:exhausted", () => {
-      // Queue ended — keep current video state, just reset index via a no-op QUEUE_STATE
+      // Queue ended — reset the index; the server follows up with video:cleared
       dispatch({
         type: "QUEUE_STATE",
         queue: stateRef.current.queue,
@@ -377,6 +390,11 @@ export const useRoomSocket = (roomId: string, name: string) => {
     console.log("[Socket] Emitting video:change", url, "connected:", socketRef.current?.connected);
     dispatch({ type: "VIDEO_CHANGED", url, videoType });
     socketRef.current?.emit("video:change", { url, videoType });
+  }, []);
+
+  // Host only — the server ignores this from anyone else
+  const clearVideo = useCallback(() => {
+    socketRef.current?.emit("video:clear");
   }, []);
 
   const playVideo = useCallback((currentTime: number) => {
@@ -459,6 +477,7 @@ export const useRoomSocket = (roomId: string, name: string) => {
     sendChat,
     sendTyping,
     changeVideo,
+    clearVideo,
     playVideo,
     pauseVideo,
     seekVideo,

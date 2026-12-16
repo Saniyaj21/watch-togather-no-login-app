@@ -23,6 +23,7 @@ import UrlInput from "../../components/UrlInput";
 import ChatPanel from "../../components/ChatPanel";
 import ParticipantList from "../../components/ParticipantList";
 import QueuePanel from "../../components/QueuePanel";
+import NowPlayingCard from "../../components/NowPlayingCard";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -284,6 +285,7 @@ function RoomContent() {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.videoTabScroll}
               >
+                <NowPlayingCard myName={name || "Guest"} />
                 <UrlInput />
                 <View style={[styles.queueDivider, { borderTopColor: theme.border }]}>
                   <Text style={[styles.queueSectionLabel, { color: theme.textSecondary }]}>
